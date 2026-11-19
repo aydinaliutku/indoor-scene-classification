@@ -58,3 +58,5 @@ Both pipelines were exercised with a two-class smoke dataset. Reproduce the full
 ## Credits
 
 Ariadna Quattoni and Antonio Torralba, *Recognizing Indoor Scenes*, CVPR 2009. See [LICENSE](LICENSE) for the project code.
+
+CI checks installation, dependency compatibility, unit tests and CLI examples on Python 3.12 for each push and pull request. You can also run it from the Actions tab.

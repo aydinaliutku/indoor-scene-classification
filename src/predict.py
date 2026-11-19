@@ -8,7 +8,10 @@ import numpy as np
 import tensorflow as tf
 from tensorflow import keras
 
-from train import decode_image
+if __package__:
+    from .train import decode_image
+else:
+    from train import decode_image
 
 
 def main() -> None:
