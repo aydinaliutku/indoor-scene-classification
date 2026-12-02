@@ -1,0 +1,108 @@
+{
+  "run_date_utc": "2026-12-02",
+  "partitions": {
+    "image_source": "https://www.kaggle.com/api/v1/datasets/download/itsahmad/indoor-scenes-cvpr-2019?datasetVersionNumber=1",
+    "official_manifests_sha256": {
+      "TrainImages.txt": "7ec85f88735739d8159061e4bcf6a9765aab8606ab444605b3f8e0641be0260e",
+      "TestImages.txt": "906c529a5a0918feec371de5b07a465ddb1f15ebaebc90a33cc321c371133bf1"
+    },
+    "image_manifest_sha256": "03aa7947a49f2334bcc5a12b65166e1cc9d28523a581196ab00f05335af86521",
+    "images": 6700,
+    "image_manifest_hash_rule": "SHA-256 of UTF-8 lines containing relative path, a space, the file SHA-256, and LF, sorted by relative path."
+  },
+  "protocol": {
+    "description": "Single-seed CPU experiment on the MIT67 official train/test manifests",
+    "training_images": 4288,
+    "validation_images": 1072,
+    "test_images": 1340,
+    "classes": 67,
+    "image_size": [
+      64,
+      64
+    ],
+    "batch_size": 32,
+    "dropout": 0.5,
+    "seed": 42,
+    "timing_scope": "Model.fit phases and warm-up checkpoint reload, including training-time validation and checkpoint writes"
+  },
+  "environment": {
+    "cpu": "AMD EPYC 9V74",
+    "python": "3.12.16",
+    "tensorflow": "2.21.0",
+    "keras": "3.15.1",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0",
+    "scikit_learn": "1.8.0",
+    "tf_intra_op_threads": 7,
+    "tf_inter_op_threads": 2
+  },
+  "strategies": {
+    "cnn": {
+      "model": "cnn",
+      "fine_tune": null,
+      "seed": 42,
+      "classes": 67,
+      "image_size": 64,
+      "normalize_features": false,
+      "batch_size": 32,
+      "epochs_per_phase": [
+        5
+      ],
+      "fit_seconds": 28.633,
+      "training_images": 4288,
+      "validation_images": 1072,
+      "test_images": 1340,
+      "evaluation_split": "test manifest",
+      "best_phase": "training",
+      "learning_rate": 0.001,
+      "accuracy": 0.041791044776119404,
+      "macro_f1": 0.014864136420549977,
+      "weighted_f1": 0.014818715161409162
+    },
+    "vgg16_none": {
+      "model": "vgg16",
+      "fine_tune": "none",
+      "seed": 42,
+      "classes": 67,
+      "image_size": 64,
+      "normalize_features": true,
+      "batch_size": 32,
+      "epochs_per_phase": [
+        5
+      ],
+      "fit_seconds": 178.504,
+      "training_images": 4288,
+      "validation_images": 1072,
+      "test_images": 1340,
+      "evaluation_split": "test manifest",
+      "best_phase": "training",
+      "learning_rate": 0.001,
+      "accuracy": 0.28880597014925374,
+      "macro_f1": 0.2741962025116025,
+      "weighted_f1": 0.2757828318786943
+    },
+    "vgg16_block4_5": {
+      "model": "vgg16",
+      "fine_tune": "block4_5",
+      "seed": 42,
+      "classes": 67,
+      "image_size": 64,
+      "normalize_features": true,
+      "batch_size": 32,
+      "epochs_per_phase": [
+        2,
+        3
+      ],
+      "fit_seconds": 240.25,
+      "training_images": 4288,
+      "validation_images": 1072,
+      "test_images": 1340,
+      "evaluation_split": "test manifest",
+      "best_phase": "fine-tuning",
+      "learning_rate": 3e-05,
+      "accuracy": 0.2291044776119403,
+      "macro_f1": 0.18774391533477203,
+      "weighted_f1": 0.18825171850984843
+    }
+  }
+}

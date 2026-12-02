@@ -45,11 +45,14 @@ class TrainingWorkflowTests(unittest.TestCase):
                         "--test-list", str(test_list), "--output-dir", str(output),
                         "--image-size", "32", "--epochs", "1", "--warmup-epochs", "1", "--batch-size", "4",
                         "--model", model, "--fine-tune", fine_tune,
+                        *(["--normalize-features"] if model == "vgg16" else []),
                     )
                     run_name = "cnn" if model == "cnn" else f"vgg16_{fine_tune}"
                     run = output / run_name
                     metrics = json.loads((run / "run_summary.json").read_text())
                     self.assertEqual(metrics["evaluation_split"], "test manifest")
+                    self.assertGreaterEqual(metrics["fit_seconds"], 0)
+                    self.assertIsInstance(json.loads((run / "prediction_examples.json").read_text()), list)
                     self.assertEqual(
                         [metrics[key] for key in ("training_images", "validation_images", "test_images")], [16, 4, 4],
                     )

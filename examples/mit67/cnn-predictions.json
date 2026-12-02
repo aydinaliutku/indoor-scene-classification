@@ -1,0 +1,59 @@
+[
+  {
+    "image": "studiomusic/control5g.jpg",
+    "actual": "studiomusic",
+    "errors_for_class_pair": 15,
+    "predictions": [
+      {
+        "class": "movietheater",
+        "score": 0.08344228565692902
+      },
+      {
+        "class": "casino",
+        "score": 0.058757442981004715
+      },
+      {
+        "class": "auditorium",
+        "score": 0.05834193527698517
+      }
+    ]
+  },
+  {
+    "image": "casino/casino_0390.jpg",
+    "actual": "casino",
+    "errors_for_class_pair": 14,
+    "predictions": [
+      {
+        "class": "movietheater",
+        "score": 0.06778646260499954
+      },
+      {
+        "class": "studiomusic",
+        "score": 0.048521801829338074
+      },
+      {
+        "class": "auditorium",
+        "score": 0.046386778354644775
+      }
+    ]
+  },
+  {
+    "image": "winecellar/cave_vin_31_17_altavista.jpg",
+    "actual": "winecellar",
+    "errors_for_class_pair": 13,
+    "predictions": [
+      {
+        "class": "movietheater",
+        "score": 0.06606447696685791
+      },
+      {
+        "class": "casino",
+        "score": 0.06085352599620819
+      },
+      {
+        "class": "bar",
+        "score": 0.05760612338781357
+      }
+    ]
+  }
+]
