@@ -1,0 +1,59 @@
+[
+  {
+    "image": "inside_subway/metropolitana_46_08_flickr.jpg",
+    "actual": "inside_subway",
+    "errors_for_class_pair": 6,
+    "predictions": [
+      {
+        "class": "inside_bus",
+        "score": 0.1326414793729782
+      },
+      {
+        "class": "inside_subway",
+        "score": 0.12878566980361938
+      },
+      {
+        "class": "shoeshop",
+        "score": 0.12039422243833542
+      }
+    ]
+  },
+  {
+    "image": "subway/subway_0268.jpg",
+    "actual": "subway",
+    "errors_for_class_pair": 6,
+    "predictions": [
+      {
+        "class": "trainstation",
+        "score": 0.35192352533340454
+      },
+      {
+        "class": "stairscase",
+        "score": 0.27412721514701843
+      },
+      {
+        "class": "poolinside",
+        "score": 0.0660465806722641
+      }
+    ]
+  },
+  {
+    "image": "airport_inside/airport_inside_0321.jpg",
+    "actual": "airport_inside",
+    "errors_for_class_pair": 5,
+    "predictions": [
+      {
+        "class": "trainstation",
+        "score": 0.6105770468711853
+      },
+      {
+        "class": "airport_inside",
+        "score": 0.1965400129556656
+      },
+      {
+        "class": "auditorium",
+        "score": 0.06766004860401154
+      }
+    ]
+  }
+]

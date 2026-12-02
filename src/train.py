@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+from io import BytesIO
 import json
 import shutil
 from pathlib import Path
+from time import perf_counter
 
 import matplotlib
 
@@ -13,6 +15,7 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
+from PIL import Image
 import tensorflow as tf
 from sklearn.metrics import ConfusionMatrixDisplay, accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import train_test_split
@@ -23,7 +26,18 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".gif"}
 
 
 def decode_image(path, image_size: tuple[int, int]):
-    image = tf.io.decode_image(tf.io.read_file(path), channels=3, expand_animations=False)
+    contents = tf.io.read_file(path)
+    # The official MIT67 manifests include BMP files named .jpg. Pillow also
+    # handles the trailing bytes in these particular BMPs.
+    def decode_bmp(data):
+        with Image.open(BytesIO(data.numpy())) as source:
+            return np.array(source.convert("RGB"))
+
+    image = tf.cond(
+        tf.equal(tf.strings.substr(contents, 0, 2), b"BM"),
+        lambda: tf.py_function(decode_bmp, [contents], tf.uint8),
+        lambda: tf.io.decode_image(contents, channels=3, expand_animations=False),
+    )
     image.set_shape([None, None, 3])
     return tf.image.resize(image, image_size)
 
@@ -119,7 +133,9 @@ def build_cnn(input_shape: tuple[int, int, int], num_classes: int, dropout: floa
     ], name="custom_cnn")
 
 
-def build_vgg16(input_shape: tuple[int, int, int], num_classes: int, dropout: float) -> keras.Model:
+def build_vgg16(
+    input_shape: tuple[int, int, int], num_classes: int, dropout: float, normalize_features: bool = False,
+) -> keras.Model:
     base = keras.applications.VGG16(weights="imagenet", include_top=False, input_shape=input_shape)
     base.trainable = False
     inputs = keras.Input(shape=input_shape)
@@ -128,6 +144,8 @@ def build_vgg16(input_shape: tuple[int, int, int], num_classes: int, dropout: fl
     x = layers.Rescaling(1.0, offset=[-103.939, -116.779, -123.68])(x)
     x = base(x, training=False)
     x = layers.GlobalAveragePooling2D()(x)
+    if normalize_features:
+        x = layers.LayerNormalization()(x)
     x = layers.Dense(256, activation="relu")(x)
     x = layers.Dropout(dropout)(x)
     outputs = layers.Dense(num_classes, activation="softmax")(x)
@@ -170,16 +188,43 @@ def plot_history(histories: list[dict], output_dir: Path) -> None:
         plt.close(figure)
 
 
-def evaluate(model, dataset, class_names, output_dir):
+def evaluate(model, dataset, class_names, output_dir, sample_paths, dataset_dir):
     real, predicted = [], []
+    top_indices, top_scores = [], []
     for batch, labels in dataset:
         real.extend(labels.numpy().tolist())
-        predicted.extend(np.asarray(model(batch, training=False)).argmax(axis=1).tolist())
+        scores = np.asarray(model(batch, training=False))
+        indices = np.argsort(-scores, axis=1, kind="stable")[:, :3]
+        predicted.extend(indices[:, 0].tolist())
+        top_indices.extend(indices.tolist())
+        top_scores.extend(np.take_along_axis(scores, indices, axis=1).tolist())
     ids = list(range(len(class_names)))
     report = classification_report(real, predicted, labels=ids, target_names=class_names, output_dict=True, zero_division=0)
     cm = confusion_matrix(real, predicted, labels=ids)
     np.save(output_dir / "confusion_matrix.npy", cm)
     (output_dir / "classification_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    # Show one representative example of each of the three most frequent confusions.
+    errors = cm.copy()
+    np.fill_diagonal(errors, 0)
+    frequent_pairs = sorted(zip(*np.nonzero(errors)), key=lambda pair: -errors[pair])[:3]
+    examples = []
+    root = dataset_dir.resolve()
+    for actual, guess in frequent_pairs:
+        index = next(
+            index for index, pair in enumerate(zip(real, predicted, strict=True))
+            if pair == (actual, guess)
+        )
+        image_path = Path(sample_paths[index][0])
+        examples.append({
+            "image": image_path.relative_to(root).as_posix() if image_path.is_relative_to(root) else image_path.name,
+            "actual": class_names[actual],
+            "errors_for_class_pair": int(errors[actual, guess]),
+            "predictions": [
+                {"class": class_names[label], "score": score}
+                for label, score in zip(top_indices[index], top_scores[index], strict=True)
+            ],
+        })
+    (output_dir / "prediction_examples.json").write_text(json.dumps(examples, indent=2) + "\n", encoding="utf-8")
     size = min(max(len(ids) * 0.25, 5), 13)
     figure, axis = plt.subplots(figsize=(size, size), layout="constrained")
     ConfusionMatrixDisplay(cm, display_labels=class_names).plot(
@@ -206,7 +251,7 @@ def train(args):
         default_rate = 1e-3
         run_name = "cnn"
     else:
-        model = build_vgg16(shape, len(class_names), args.dropout)
+        model = build_vgg16(shape, len(class_names), args.dropout, args.normalize_features)
         default_rate = 1e-4 if args.fine_tune == "none" else 1e-5
         run_name = f"vgg16_{args.fine_tune}"
 
@@ -216,6 +261,7 @@ def train(args):
     checkpoint = output_dir / "best.keras"
     histories = []
     best_phase = "training"
+    fit_started = perf_counter()
     if args.fine_tune == "block4_5":
         warmup = output_dir / "warmup.keras"
         histories.append(fit_phase(model, training, validation, args.warmup_epochs, 1e-4, warmup))
@@ -223,6 +269,7 @@ def train(args):
         unlock_vgg_blocks(model)
         best_phase = "fine-tuning"
     histories.append(fit_phase(model, training, validation, args.epochs, learning_rate, checkpoint))
+    fit_seconds = perf_counter() - fit_started
     if len(histories) > 1 and min(histories[0]["val_loss"]) <= min(histories[1]["val_loss"]):
         shutil.copyfile(warmup, checkpoint)
         best_phase = "warmup"
@@ -231,14 +278,19 @@ def train(args):
     (output_dir / "classes.json").write_text(json.dumps(class_names, indent=2) + "\n", encoding="utf-8")
     plot_history(histories, output_dir)
 
+    evaluation_paths = test_paths or validation_paths
     evaluation = make_dataset(test_paths, size, args.batch_size, args.seed) if test_paths else validation
-    accuracy, report = evaluate(model, evaluation, class_names, output_dir)
+    accuracy, report = evaluate(model, evaluation, class_names, output_dir, evaluation_paths, args.dataset_dir)
     summary = {
         "model": args.model,
         "fine_tune": args.fine_tune if args.model == "vgg16" else None,
         "seed": args.seed,
         "classes": len(class_names),
         "image_size": args.image_size,
+        "normalize_features": args.normalize_features,
+        "batch_size": args.batch_size,
+        "epochs_per_phase": [len(history["loss"]) for history in histories],
+        "fit_seconds": round(fit_seconds, 3),
         "training_images": len(train_paths),
         "validation_images": len(validation_paths),
         "test_images": len(test_paths),
@@ -263,6 +315,7 @@ def main() -> None:
     parser.add_argument("--fine-tune", choices=["none", "block4_5"], default="none")
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--warmup-epochs", type=int, default=3)
+    parser.add_argument("--normalize-features", action="store_true", help="Apply layer normalization to pooled VGG16 features")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--image-size", type=int, default=224)
     parser.add_argument("--learning-rate", type=float)
@@ -273,8 +326,8 @@ def main() -> None:
     min_size = 8 if args.model == "cnn" else 32
     if min(args.epochs, args.warmup_epochs, args.batch_size) < 1 or args.image_size < min_size:
         parser.error(f"Use positive epoch and batch counts and an image size of at least {min_size}")
-    if args.fine_tune != "none" and args.model != "vgg16":
-        parser.error("--fine-tune requires --model vgg16")
+    if args.model != "vgg16" and (args.fine_tune != "none" or args.normalize_features):
+        parser.error("--fine-tune and --normalize-features require --model vgg16")
     if not 0 <= args.dropout < 1 or args.seed < 0:
         parser.error("Use a dropout rate in [0, 1) and a nonnegative seed")
     if args.learning_rate is not None and not (np.isfinite(args.learning_rate) and args.learning_rate > 0):

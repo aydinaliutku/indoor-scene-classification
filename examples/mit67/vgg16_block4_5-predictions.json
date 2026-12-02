@@ -1,0 +1,59 @@
+[
+  {
+    "image": "airport_inside/airport_inside_0352.jpg",
+    "actual": "airport_inside",
+    "errors_for_class_pair": 8,
+    "predictions": [
+      {
+        "class": "trainstation",
+        "score": 0.3079775273799896
+      },
+      {
+        "class": "airport_inside",
+        "score": 0.10306259989738464
+      },
+      {
+        "class": "poolinside",
+        "score": 0.05746696889400482
+      }
+    ]
+  },
+  {
+    "image": "subway/subway_0268.jpg",
+    "actual": "subway",
+    "errors_for_class_pair": 8,
+    "predictions": [
+      {
+        "class": "trainstation",
+        "score": 0.16109737753868103
+      },
+      {
+        "class": "greenhouse",
+        "score": 0.0922405943274498
+      },
+      {
+        "class": "auditorium",
+        "score": 0.07191546261310577
+      }
+    ]
+  },
+  {
+    "image": "children_room/100_3520_5_.jpg",
+    "actual": "children_room",
+    "errors_for_class_pair": 7,
+    "predictions": [
+      {
+        "class": "kindergarden",
+        "score": 0.04735729843378067
+      },
+      {
+        "class": "clothingstore",
+        "score": 0.04017603397369385
+      },
+      {
+        "class": "artstudio",
+        "score": 0.03724127635359764
+      }
+    ]
+  }
+]

@@ -2,7 +2,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.train import split_images
+from PIL import Image
+
+from src.train import decode_image, split_images
 
 
 class TrainingSplitTests(unittest.TestCase):
@@ -33,3 +35,12 @@ class TrainingSplitTests(unittest.TestCase):
         self.test_list.write_text("office/0.jpg\nlab/0.jpg\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "share at least one image"):
             split_images(self.images, 42, self.train_list, self.test_list)
+
+    def test_decodes_bmp_with_jpg_extension_and_trailing_bytes(self):
+        path = self.root / "labeled-as-jpg.jpg"
+        Image.new("RGB", (12, 10), (50, 100, 150)).save(path, format="BMP")
+        with path.open("ab") as handle:
+            handle.write(b"\x00\x00")
+        image = decode_image(str(path), (8, 8)).numpy()
+        self.assertEqual(image.shape, (8, 8, 3))
+        self.assertEqual(image[0, 0].tolist(), [50, 100, 150])
